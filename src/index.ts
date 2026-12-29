@@ -70,10 +70,10 @@ function createGradient(markerCssProperty: string, thickness: number, indentWidt
 function makeBackgroundCSS(entry: IndentEntry, indentWidth: number, hideFirstIndent: boolean, thickness: number, activeThickness: number) {
   const { level, active } = entry;
   activeThickness = activeThickness ?? thickness;
-  if (hideFirstIndent && level === 0) {
-    return [];
-  }
   const startAt = hideFirstIndent ? 1 : 0;
+  if (level <= startAt) {
+    return '';
+  }
   const backgrounds = [];
 
   if (active !== undefined) {
@@ -83,9 +83,11 @@ function makeBackgroundCSS(entry: IndentEntry, indentWidth: number, hideFirstInd
         createGradient('--indent-marker-bg-color', thickness, indentWidth, startAt, markersBeforeActive),
       );
     }
-    backgrounds.push(
-      createGradient('--indent-marker-active-bg-color', activeThickness, indentWidth, active - 1, 1),
-    );
+    if (active > startAt) {
+      backgrounds.push(
+        createGradient('--indent-marker-active-bg-color', activeThickness, indentWidth, active - 1, 1),
+      );
+    }
     if (active !== level) {
       backgrounds.push(
         createGradient('--indent-marker-bg-color', thickness, indentWidth, active, level - active)
@@ -150,6 +152,10 @@ class IndentMarkersClass implements PluginValue {
       }
 
       const backgrounds = makeBackgroundCSS(entry, this.unitWidth, hideFirstIndent, thickness, activeThickness);
+
+      if (!backgrounds) {
+        continue;
+      }
 
       builder.add(
         line.from,
